@@ -15,7 +15,7 @@ Please **do not** open a public GitHub issue for security vulnerabilities.
 
 Instead, report vulnerabilities privately through **GitHub Security Advisories**:
 
-- https://github.com/m3lonxd/mad68-linux/security/advisories/new
+- https://github.com/omerdeb/mad68-linux/security/advisories/new
 
 Please include as much detail as possible to help reproduce and assess the issue:
 

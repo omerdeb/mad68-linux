@@ -1,7 +1,7 @@
 # MAD68 HE Studio — Native Driver & Configurator for MADLIONS MAD68 / MAD60 HE (Linux, Windows, macOS)
 
-[![Download Latest Release](https://img.shields.io/github/v/release/m3lonxd/mad68-linux?label=Download&color=2CE07F)](https://github.com/m3lonxd/mad68-linux/releases/latest)
-[![Build](https://github.com/m3lonxd/mad68-linux/actions/workflows/build.yml/badge.svg)](https://github.com/m3lonxd/mad68-linux/actions/workflows/build.yml)
+[![Download Latest Release](https://img.shields.io/github/v/release/omerdeb/mad68-linux?label=Download&color=2CE07F)](https://github.com/omerdeb/mad68-linux/releases/latest)
+[![Build](https://github.com/omerdeb/mad68-linux/actions/workflows/build.yml/badge.svg)](https://github.com/omerdeb/mad68-linux/actions/workflows/build.yml)
 ![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-19191C)
 ![Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20egui-DEA584)
 
@@ -15,7 +15,7 @@ Built from scratch in pure **Rust + `eframe`/`egui`** (GPU-accelerated UI), it s
 
 ## Download & Installation
 
-Download prebuilt binaries from **[GitHub Releases](https://github.com/m3lonxd/mad68-linux/releases/latest)**:
+Download prebuilt binaries from **[GitHub Releases](https://github.com/omerdeb/mad68-linux/releases/latest)**:
 
 - **Linux (`x86_64`)**: `mad68-studio-linux-x86_64.tar.gz`
 - **Windows 10 / 11 (`x86_64`)**: `mad68-studio-windows-x86_64.zip`
@@ -136,7 +136,7 @@ Tarayıcı / WebHID tabanlı üretici web sürücüsüne hızlı bir yerel alter
 
 ### İndirme ve Kurulum
 
-Hazır derlenmiş paketleri **[GitHub Releases](https://github.com/m3lonxd/mad68-linux/releases/latest)** sayfasından indirebilirsiniz:
+Hazır derlenmiş paketleri **[GitHub Releases](https://github.com/omerdeb/mad68-linux/releases/latest)** sayfasından indirebilirsiniz:
 
 - **Linux (`x86_64`)**: `mad68-studio-linux-x86_64.tar.gz` — İlk kullanımda uygulama içindeki **udev Kuralını Kur** düğmesine basın veya `sudo ./udev/install_udev.sh` komutunu çalıştırın (gerçek donanımda test edildi).
 - **Windows 10 / 11 (`x86_64`)**: `mad68-studio-windows-x86_64.zip` — Ek sürücü gerekmez, `.exe` dosyasını çalıştırın. İmzasız olduğu için SmartScreen uyarısında *Ek bilgi → Yine de çalıştır* seçin (derleme ve arayüz Wine'da doğrulandı; gerçek Windows donanım testi bekliyor).
@@ -165,8 +165,8 @@ cargo build --release
 
 ## More by m3lon
 
-[Computer Use Linux](https://github.com/m3lonxd/computer-use-linux) ([site](https://computeruselinux.vercel.app)) · [Zen Browser Lite](https://github.com/m3lonxd/zen-browser-lite) ([site](https://zenbrowserlite.vercel.app)) · [NexGuard](https://github.com/m3lonxd/nexguard) ([site](https://nexguard.duckdns.org)) · [Colab LLM Launcher](https://github.com/m3lonxd/colab-llm-launcher) · [YouTube](https://www.youtube.com/@m3lonxd)
+[Computer Use Linux](https://github.com/omerdeb/computer-use-linux) ([site](https://computeruselinux.vercel.app)) · [Zen Browser Lite](https://github.com/omerdeb/zen-browser-lite) ([site](https://zenbrowserlite.vercel.app)) · [NexGuard](https://github.com/omerdeb/nexguard) ([site](https://nexguard.duckdns.org)) · [Colab LLM Launcher](https://github.com/omerdeb/colab-llm-launcher) · [YouTube](https://www.youtube.com/@m3lonxd)
 
 ---
 
-Maintained by [m3lon (m3lonxd)](https://github.com/m3lonxd).
+Maintained by [m3lon](https://github.com/omerdeb).
