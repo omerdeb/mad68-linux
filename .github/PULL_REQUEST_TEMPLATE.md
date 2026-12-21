@@ -16,7 +16,6 @@ git diff --check
 
 ## Checklist
 
-- [ ] I have starred this repository (required by [`.github/workflows/star-check.yml`](.github/workflows/star-check.yml))
 - [ ] Changes target `main` and stay focused on a single issue or improvement
 - [ ] `cargo test --locked` and `cargo build --locked` pass cleanly
 - [ ] Hardware safety gates (`Mad68::check_packet`, `KNOWN_PROTOCOL_VERSION`, bootloader PID checks, `BRIGHTNESS_MAX`) remain intact
