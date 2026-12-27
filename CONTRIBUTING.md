@@ -2,6 +2,10 @@
 
 Thank you for contributing to **MAD68 HE Studio** (`mad68-studio`). Everything here is designed to keep builds fast, dependency-light, and safe for real DuckBread (`VID 0x373B`) keyboard hardware.
 
+## Before You Contribute (Star Requirement)
+
+All pull requests target the `main` branch. Before opening an external pull request, please **star this repository** on GitHub — external pull requests are automatically checked by [`.github/workflows/star-check.yml`](.github/workflows/star-check.yml) (`star-check`).
+
 ## Prerequisites
 
 - **Rust toolchain**: Stable `rustc` and `cargo` (Rust 2021 edition, e.g. via [rustup](https://rustup.rs/)).
