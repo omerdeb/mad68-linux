@@ -14,7 +14,7 @@ use crate::hidraw::enumerate_hidraw;
 use crate::ui::color_picker::{
     colour_unused_hint, push_recent, studio_color_picker, ColorPickerState,
 };
-use crate::keycodes::{basic_key_options, label as keycode_label, picker_categories};
+use crate::keycodes::{basic_key_options, filter_picker_categories, label as keycode_label};
 use crate::profiles::{
     capture_from_state, delete_profile, list_profiles, load_profile, profiles_dir, save_profile,
     AppSettings, ProfileDoc,
@@ -50,6 +50,7 @@ pub struct TabsUiState {
 
     // Keymap
     pub keymap_cat_idx: usize,
+    pub keymap_query: String,
     pub hex_input: String,
 
     // Advanced
@@ -102,6 +103,7 @@ impl Default for TabsUiState {
             last_light_push_at: None,
 
             keymap_cat_idx: 0,
+            keymap_query: String::new(),
             hex_input: "0x0004".into(),
 
             adv_slot: 0,
@@ -798,7 +800,6 @@ pub fn draw_keymap_tab(
     cmds: &mut Vec<WorkerCmd>,
     toast: &mut String,
 ) {
-    let cats = picker_categories();
     let assign = |kc: u16,
                   layer: usize,
                   selected: &[(usize, usize)],
@@ -886,43 +887,93 @@ pub fn draw_keymap_tab(
 
         subtle_divider(ui);
 
-        ui.horizontal_wrapped(|ui| {
-            for (idx, (cat_name, _)) in cats.iter().enumerate() {
-                if studio_tab_pill(ui, t.keymap_cat_idx == idx, cat_name) {
-                    t.keymap_cat_idx = idx;
-                }
+        ui.horizontal(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut t.keymap_query)
+                    .hint_text("Tuş ara (ör. PrtSc, F13, MO(1), 0x0046)")
+                    .desired_width(280.0),
+            );
+            if !t.keymap_query.is_empty() && studio_tab_pill(ui, false, "✕ Temizle") {
+                t.keymap_query.clear();
             }
         });
+        ui.add_space(6.0);
 
-        ui.add_space(8.0);
+        let searching = !t.keymap_query.trim().is_empty();
+        let cats = filter_picker_categories(&t.keymap_query);
+
+        if !searching {
+            ui.horizontal_wrapped(|ui| {
+                for (idx, (cat_name, _)) in cats.iter().enumerate() {
+                    if studio_tab_pill(ui, t.keymap_cat_idx == idx, cat_name) {
+                        t.keymap_cat_idx = idx;
+                    }
+                }
+            });
+            ui.add_space(8.0);
+        }
+
         Frame::NONE
             .fill(BG_SURFACE)
             .stroke(Stroke::new(1.0_f32, BORDER))
             .corner_radius(CornerRadius::same(9))
             .inner_margin(Margin::same(10))
             .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    if let Some((_, items)) = cats.get(t.keymap_cat_idx) {
-                        ui.horizontal_wrapped(|ui| {
-                            for (lbl, kc) in items {
-                                let b = egui::Button::new(
-                                    egui::RichText::new(lbl.as_str())
-                                        .size(11.5)
-                                        .color(TEXT_PRIMARY),
-                                )
-                                .min_size(Vec2::new(66.0, 28.0))
-                                .fill(BG_CARD_ALT)
-                                .stroke(Stroke::new(1.0_f32, BORDER))
-                                .corner_radius(CornerRadius::same(6));
-                                if ui.add(b).on_hover_text(format!("0x{kc:04X}")).clicked() {
-                                    assign(*kc, *active_layer, selected, state, cmds, toast);
-                                }
+                    let mut picked = None;
+                    if !searching {
+                        if let Some((_, items)) = cats.get(t.keymap_cat_idx) {
+                            picked = keycode_buttons(ui, items);
+                        }
+                    } else if cats.is_empty() {
+                        ui.label(
+                            egui::RichText::new("Eşleşen tuş yok.")
+                                .size(12.0)
+                                .color(TEXT_MUTED),
+                        );
+                    } else {
+                        for (cat_name, items) in &cats {
+                            ui.label(
+                                egui::RichText::new(*cat_name)
+                                    .size(11.5)
+                                    .strong()
+                                    .color(TEXT_SECONDARY),
+                            );
+                            if let Some(kc) = keycode_buttons(ui, items) {
+                                picked = Some(kc);
                             }
-                        });
+                            ui.add_space(6.0);
+                        }
+                    }
+                    if let Some(kc) = picked {
+                        assign(kc, *active_layer, selected, state, cmds, toast);
                     }
                 });
             });
     });
+}
+
+/// Draws one wrapped row of keycode buttons; returns the keycode that was clicked.
+fn keycode_buttons(ui: &mut Ui, items: &[(String, u16)]) -> Option<u16> {
+    let mut picked = None;
+    ui.horizontal_wrapped(|ui| {
+        for (lbl, kc) in items {
+            let b = egui::Button::new(
+                egui::RichText::new(lbl.as_str())
+                    .size(11.5)
+                    .color(TEXT_PRIMARY),
+            )
+            .min_size(Vec2::new(66.0, 28.0))
+            .fill(BG_CARD_ALT)
+            .stroke(Stroke::new(1.0_f32, BORDER))
+            .corner_radius(CornerRadius::same(6));
+            if ui.add(b).on_hover_text(format!("0x{kc:04X}")).clicked() {
+                picked = Some(*kc);
+            }
+        }
+    });
+    picked
 }
 
 pub fn draw_advanced_tab(
