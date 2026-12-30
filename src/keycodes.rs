@@ -213,6 +213,44 @@ pub fn picker_categories() -> Vec<(&'static str, Vec<(String, u16)>)> {
     ]
 }
 
+/// Picker categories narrowed by `query`, case-insensitive, empty categories dropped.
+///
+/// A key matches on its picker label, its `label(code)` name, or its hex code
+/// (`0x0046` or `46`, exact value). A category title match keeps the whole category.
+/// A blank query returns every category unchanged.
+pub fn filter_picker_categories(query: &str) -> Vec<(&'static str, Vec<(String, u16)>)> {
+    let categories = picker_categories();
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() {
+        return categories;
+    }
+    let hex_digits = needle.strip_prefix("0x");
+    let hex_code = match hex_digits {
+        Some(digits) => Some(digits),
+        None if needle.len() >= 2 => Some(needle.as_str()),
+        None => None,
+    }
+    .and_then(|digits| u16::from_str_radix(digits, 16).ok());
+
+    categories
+        .into_iter()
+        .filter_map(|(title, items)| {
+            if title.to_lowercase().contains(&needle) {
+                return Some((title, items));
+            }
+            let kept: Vec<_> = items
+                .into_iter()
+                .filter(|(shown, code)| {
+                    hex_code == Some(*code)
+                        || shown.to_lowercase().contains(&needle)
+                        || label(*code).to_lowercase().contains(&needle)
+                })
+                .collect();
+            (!kept.is_empty()).then_some((title, kept))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -474,5 +512,121 @@ mod extra_keycodes_tests {
         assert_eq!(label(map[0][1]), "Enter");
         assert!(!basic_key_options().is_empty());
         assert!(!picker_categories().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod filter_picker_tests {
+    use super::*;
+
+    fn flat(result: &[(&'static str, Vec<(String, u16)>)]) -> Vec<(&'static str, String, u16)> {
+        result
+            .iter()
+            .flat_map(|(cat, items)| items.iter().map(move |(l, c)| (*cat, l.clone(), *c)))
+            .collect()
+    }
+
+    #[test]
+    fn empty_and_whitespace_queries_return_every_category() {
+        let all = picker_categories();
+        assert_eq!(filter_picker_categories(""), all);
+        assert_eq!(filter_picker_categories("   "), all);
+        assert_eq!(filter_picker_categories("\t\n"), all);
+    }
+
+    #[test]
+    fn partial_match_is_case_insensitive_and_uses_the_keycode_label() {
+        // The picker shows "Ses+"/"Ses-" for these, but `label()` calls them "Vol+"/"Vol-".
+        let expected = vec![
+            ("Medya", "Ses+".to_string(), 0x00A9),
+            ("Medya", "Ses-".to_string(), 0x00AA),
+        ];
+        assert_eq!(flat(&filter_picker_categories("vol")), expected);
+        assert_eq!(flat(&filter_picker_categories("VOL")), expected);
+        assert_eq!(flat(&filter_picker_categories("  Vol ")), expected);
+    }
+
+    #[test]
+    fn f13_and_prtsc_find_their_key_only() {
+        for q in ["f13", "F13"] {
+            assert_eq!(
+                filter_picker_categories(q),
+                vec![("Fonksiyon", vec![("F13".to_string(), 0x0068)])]
+            );
+        }
+        for q in ["prtsc", "PRTSC", "PrtSc"] {
+            assert_eq!(
+                filter_picker_categories(q),
+                vec![("Navigasyon", vec![("PrtSc".to_string(), 0x0046)])]
+            );
+        }
+    }
+
+    #[test]
+    fn matches_the_displayed_label_too() {
+        assert_eq!(
+            filter_picker_categories("sessiz"),
+            vec![("Medya", vec![("Sessiz".to_string(), 0x00A8)])]
+        );
+        assert_eq!(
+            filter_picker_categories("mo(1)"),
+            vec![("Katmanlar", vec![("MO(1)".to_string(), 0x5221)])]
+        );
+    }
+
+    #[test]
+    fn hex_codes_match_with_or_without_prefix() {
+        let prtsc = vec![("Navigasyon", vec![("PrtSc".to_string(), 0x0046)])];
+        for q in ["0x0046", "0X0046", "0x46", "46", " 0x0046 "] {
+            assert_eq!(filter_picker_categories(q), prtsc, "query {q:?}");
+        }
+        let layer = vec![("Katmanlar", vec![("MO(1)".to_string(), 0x5221)])];
+        assert_eq!(filter_picker_categories("0x5221"), layer);
+        assert_eq!(filter_picker_categories("5221"), layer);
+    }
+
+    #[test]
+    fn hex_match_is_exact_not_a_substring() {
+        // 0x0004 is "A"; 0x0146 and 0x4600 are not keys at all.
+        assert_eq!(
+            filter_picker_categories("0x0004"),
+            vec![("Harfler", vec![("A".to_string(), 0x0004)])]
+        );
+        assert!(filter_picker_categories("0x146").is_empty());
+        assert!(filter_picker_categories("4600").is_empty());
+    }
+
+    #[test]
+    fn category_title_keeps_the_whole_category() {
+        let all = picker_categories();
+        let media = all.iter().find(|(c, _)| *c == "Medya").unwrap().clone();
+        assert_eq!(filter_picker_categories("medya"), vec![media]);
+        let special = all.iter().find(|(c, _)| *c == "Özel").unwrap().clone();
+        assert_eq!(filter_picker_categories("ÖZEL"), vec![special]);
+    }
+
+    #[test]
+    fn categories_without_matches_are_omitted() {
+        let result = filter_picker_categories("f1");
+        assert!(!result.is_empty());
+        assert!(result.iter().all(|(_, items)| !items.is_empty()));
+        // F1, F10..F19 are in "Fonksiyon"; no other category has an "F1" key.
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].0, "Fonksiyon");
+    }
+
+    #[test]
+    fn zero_match_queries_return_nothing() {
+        assert!(filter_picker_categories("zzz").is_empty());
+        assert!(filter_picker_categories("0xFFFF").is_empty());
+        assert!(filter_picker_categories("not a key").is_empty());
+    }
+
+    #[test]
+    fn single_digit_is_text_not_hex() {
+        // "1" would be 0x0001 (transparent) if one digit counted as hex; it is label text.
+        let result = flat(&filter_picker_categories("1"));
+        assert!(result.iter().any(|(_, l, c)| l == "1" && *c == 0x001E));
+        assert!(result.iter().all(|(cat, _, _)| *cat != "Özel"));
     }
 }
